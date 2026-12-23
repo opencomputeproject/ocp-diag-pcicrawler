@@ -137,6 +137,7 @@ def print_tree_level(devgroups, indent, roots):  # noqa: C901
 
 def print_tree(devs):
     roots = []
+    parentless = []
     devgroups = {}
     for dev in devs:
         parent = dev.parent
@@ -146,10 +147,23 @@ def print_tree(devs):
                 devgroups[parentid].append(dev)
             else:
                 devgroups[parentid] = [dev]
-        # Only find devices under a root port (don't display built-in "devices"
-        # in the tree view)
-        elif dev.express_type == "root_port":
-            roots.append(dev)
+        else:
+            parentless.append(dev)
+            # Only find devices under a root port (don't display built-in
+            # "devices" in the tree view)
+            if dev.express_type == "root_port":
+                roots.append(dev)
+    if not roots:
+        # No root ports at all (e.g. a VM with only legacy PCI devices):
+        # the parentless devices are the roots of the tree. Without this
+        # they are silently dropped and --tree prints nothing.
+        roots = parentless
+    if not roots:
+        # Every device's parent was filtered out of the list, so nothing
+        # can be reached from a root. Show the devices whose parent is
+        # missing rather than printing an empty tree.
+        names = {dev.device_name for dev in devs}
+        roots = [dev for dev in devs if dev.parent.device_name not in names]
     print_tree_level(devgroups, "", roots)
 
 
