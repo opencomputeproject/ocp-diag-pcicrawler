@@ -58,7 +58,8 @@ PCI_CLASS_MASKS = {
 SYSFS_PCI_BUS_DEVICES = "/sys/bus/pci/devices/"
 
 PCI_HAS_CAP_LIST = 0x10
-PCI_CONFIG_VENDOR_OFFSET = 0x4
+# Vendor ID is the first field in config space; 0x4 is the Command register.
+PCI_CONFIG_VENDOR_OFFSET = 0x0
 PCI_CAP_LIST_PTR = 0x34
 PCI_CAP_FLAGS = 0x2
 PCI_CAP_EXPRESS = 0x10
