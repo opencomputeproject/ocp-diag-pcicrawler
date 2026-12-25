@@ -154,6 +154,12 @@ def find_capability(config, cap):
             return None
         config.been_there[pos] = True
         pos = read_u8(config, pos)
+        if pos == 0:
+            # A next-capability pointer of 0 ends the list. Without this
+            # check the walk continued into the config header at offset 0,
+            # where it could report a looping list that is not looping, or
+            # even match the Vendor ID byte as a capability.
+            return None
         cap_id = read_u8(config, pos)
         if cap_id == cap:
             return pos
