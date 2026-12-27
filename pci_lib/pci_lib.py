@@ -789,7 +789,13 @@ def shorten_pci_addr(pci_addr):
         # The domain may be written with 2-8 hex digits (see
         # LONG_PCI_ADDR_REGEX), so compare its value, not its spelling:
         # "00" and "00000000" are domain 0 just like "0000".
-        if int(m1.group(1), 16) != 0:
+        try:
+            domain_is_zero = int(m1.group(1), 16) == 0
+        except (ValueError, TypeError):
+            # Keep the old exception contract: callers only ever had to
+            # handle NonZeroDomain from here, not a failed int() cast.
+            raise NonZeroDomain()
+        if not domain_is_zero:
             raise NonZeroDomain()
         pci_addr = "{}:{}.{}".format(m1.group(2), m1.group(3), m1.group(4))
     elif m2:
