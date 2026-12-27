@@ -860,11 +860,18 @@ def get_pci_db():
         return None
     if pci_db:
         return pci_db
-    else:
+    try:
         pci_db = load_pci_ids()
-        if pci_db is None:
-            no_pci_db = True
-        return pci_db
+    except RuntimeError:
+        # No pci.ids installed (minimal image/container). Names are
+        # optional -- PCIDevice.name falls back to raw vendor:device IDs
+        # when lookup_device() returns (None, None) -- so remember the
+        # miss instead of raising, and don't retry the load per device.
+        no_pci_db = True
+        return None
+    if pci_db is None:
+        no_pci_db = True
+    return pci_db
 
 
 def lookup_device(vendorid, deviceid):
