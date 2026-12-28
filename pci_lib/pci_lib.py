@@ -626,14 +626,19 @@ def get_dmidecode_pci_slots():
         for line in dmiout.splitlines():
             line = line.strip()
             if line == "System Slot Information":
+                # A new record starts here; keep the previous one even
+                # if no blank line separated the two.
+                if slot:
+                    slots.append(slot)
                 slot = {}
-            if ": " in line:
+            elif slot is not None and ": " in line:
                 k, v = line.split(": ", 1)
                 slot[k] = v
-            if slot and not line:
+            elif slot and not line:
                 slots.append(slot)
                 slot = {}
-        if slot and not line:
+        # The last record has no following blank line to flush it.
+        if slot:
             slots.append(slot)
         for slot in slots:
             try:
