@@ -83,7 +83,14 @@ class VitalProductDataReader:
         # Each item header is 3 bytes long. 2 bytes for the key and 1
         # byte for the length of the data
         while len(data) >= 3:
-            key = data[0:2].decode("ascii")
+            try:
+                key = data[0:2].decode("ascii")
+            except UnicodeDecodeError:
+                # Field keys are two-character ASCII mnemonics. Report
+                # corrupt data the same way as a bad checksum or a
+                # truncated block, so callers catching VPDDataException
+                # (PCIDevice.vpd) get "no VPD" instead of a crash.
+                raise VPDDataException("VPD field key is not ASCII!")
             length = bytearray(data[2:3])[0]
 
             # Check if we have enough data
