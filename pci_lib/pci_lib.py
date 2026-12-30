@@ -668,7 +668,12 @@ def aer_dev_stats(device_name, stat_names):
             #   BadDLLP 0
             stats = {}
             for line in file_obj.readlines():
-                key, value = line.strip().split()
+                parts = line.strip().split()
+                if len(parts) != 2:
+                    # Blank or malformed line; skip it rather than lose
+                    # every AER counter for the device over one bad line.
+                    continue
+                key, value = parts
                 try:
                     stats[key] = int(value)
                 except ValueError:
