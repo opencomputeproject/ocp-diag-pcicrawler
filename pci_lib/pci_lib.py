@@ -728,7 +728,13 @@ def map_pci_device(device_name):
 
 def list_devices():
     for device in os.listdir(SYSFS_PCI_BUS_DEVICES):
-        yield map_pci_device(device)
+        try:
+            yield map_pci_device(device)
+        except FileNotFoundError:
+            # The device went away between listing sysfs and reading
+            # its files (hotplug, VF teardown). One vanished device
+            # should not take down the whole inventory.
+            log.warning("PCI device %s disappeared while listing, skipping", device)
 
 
 def find_devices(**kwargs):
