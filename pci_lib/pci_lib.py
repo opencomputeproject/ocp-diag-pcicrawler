@@ -824,25 +824,50 @@ def load_pci_ids():
             if len(line.strip()) == 0:
                 continue
             parts = line.split("  ", 1)
+            if len(parts) < 2:
+                # Truncated line with no name field; skip it rather than
+                # losing the whole database over one bad line. Reset the
+                # current vendor/device so following indented lines do not
+                # attach to the previous entry.
+                if parts[0].startswith("\t\t"):
+                    pass
+                elif parts[0].startswith("\t"):
+                    did = None
+                else:
+                    vid = None
+                    did = None
+                continue
             if parts[0].startswith("\t\t"):
                 if not (vid and did):
                     continue
-                subvid, subdid = parts[0].split()
-                subvid = int(subvid, 16)
-                subdid = int(subdid, 16)
+                try:
+                    subvid, subdid = parts[0].split()
+                    subvid = int(subvid, 16)
+                    subdid = int(subdid, 16)
+                except ValueError:
+                    continue
                 name = parts[1].strip()
                 db[(vid, did, subvid, subdid)] = name
                 continue
             if parts[0].startswith("\t"):
                 if not vid:
                     continue
-                did = parts[0].strip()
-                did = int(did, 16)
+                try:
+                    did = int(parts[0].strip(), 16)
+                except ValueError:
+                    # Don't let a following subsystem line attach to the
+                    # previous device.
+                    did = None
+                    continue
                 name = parts[1].strip()
                 db[(vid, did)] = name
                 continue
-            vid = parts[0]
-            vid = int(vid, 16)
+            try:
+                vid = int(parts[0], 16)
+            except ValueError:
+                vid = None
+                did = None
+                continue
             name = parts[1].strip()
             db[vid] = name
             did = None
