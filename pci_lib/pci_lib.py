@@ -289,6 +289,15 @@ class PCIConfigSpace(object):
             rstart, rstop = align32(start, stop)
             os.lseek(self.fd, rstart, os.SEEK_SET)
             data = os.read(self.fd, rstop - rstart)
+            if len(data) < rstop - rstart:
+                # Short read: the config file is truncated, or the
+                # device went away after we sized it. Pad with 0xFF,
+                # which is how config space of a missing device
+                # reads (find_capability already treats a 0xFFFF
+                # vendor ID as inaccessible). Without the pad the
+                # cache slice assignment below would shrink the
+                # cache and shift every later offset.
+                data += b"\xff" * (rstop - rstart - len(data))
             self.cache[rstart:rstop] = list(iterbytes(data))
             data = self.cache[start:stop]
         return b"".join(int2byte(b) for b in data)
